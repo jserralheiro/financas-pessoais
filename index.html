@@ -1,0 +1,1808 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Finanças Pessoais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" />
+
+  <script>
+    const TWEAK_DEFAULTS = {
+      "palette": "cream",
+      "accent": "#7A3340",
+      "showGrain": true
+    };
+    window.__TWEAK_DEFAULTS__ = TWEAK_DEFAULTS;
+  </script>
+
+  <style>
+    :root {
+      --bg: #F5F1EA;
+      --bg-soft: #EBE4D5;
+      --surface: #FFFCF6;
+      --ink: #1F1B16;
+      --ink-soft: #5C5247;
+      --ink-mute: #8C8275;
+      --rule: #1F1B16;
+      --rule-soft: #D9D0BE;
+      --accent: #7A3340;
+      --accent-ink: #FFFCF6;
+      --fixed: #3F5A48;
+      --variable: #7A3340;
+      --save: #9E7B2E;
+      --pos: #5F752F;
+      --neg: #7A3340;
+      --warn: #9E7B2E;
+      --brand: #1F1B16;
+
+      --serif: "Instrument Serif", "Times New Roman", serif;
+      --sans: "Geist", "Helvetica Neue", system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    [data-palette="ink"]   { --bg: #14110D; --bg-soft: #1F1B16; --surface: #1B1813; --ink: #F5F1EA; --ink-soft: #B5AB99; --ink-mute: #7A6F5E; --rule: #F5F1EA; --rule-soft: #322C24; }
+    [data-palette="paper"] { --bg: #F2EFE9; --bg-soft: #E4DFD3; --surface: #FFFFFF; --ink: #15140F; --ink-soft: #4D4A41; --ink-mute: #8A8678; --rule: #15140F; --rule-soft: #D5CFC0; }
+    [data-palette="sage"]  { --bg: #EDEDE3; --bg-soft: #DDDCCB; --surface: #F8F8F0; --ink: #1A1F16; --ink-soft: #4F5544; --ink-mute: #87897A; --rule: #1A1F16; --rule-soft: #CDCDB8; }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      letter-spacing: -0.005em;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    body {
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed; inset: 0;
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.32;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.08 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    }
+    [data-grain="off"]::before { display: none; }
+
+    button { font-family: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; font-size: inherit; }
+    input, select, textarea { font-family: inherit; color: inherit; }
+
+    .num { font-family: var(--mono); font-feature-settings: "tnum" 1, "zero" 1; letter-spacing: -0.02em; }
+
+    .app-shell { opacity: 0; transition: opacity 200ms; }
+    .app-shell.ready { opacity: 1; }
+
+    .app {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 22px 36px 70px;
+    }
+
+    /* ============ Top bar ============ */
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 24px; height: 24px;
+      border-radius: 999px;
+      background: var(--brand);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .brand-mark::after {
+      content: "";
+      position: absolute; inset: 5px;
+      border-radius: 999px;
+      background: var(--bg);
+    }
+    .brand-name { font-family: var(--serif); font-size: 24px; font-style: italic; line-height: 1; }
+    .brand-tag { font-family: var(--mono); font-size: 10px; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.15em; margin-top: 3px; }
+
+    .month-switch { display: flex; align-items: center; gap: 14px; justify-self: center; }
+    .month-switch button {
+      width: 28px; height: 28px;
+      border: 1px solid var(--rule-soft);
+      border-radius: 999px;
+      display: grid; place-items: center;
+      transition: all 160ms ease;
+    }
+    .month-switch button:hover { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+    .month-switch .label {
+      font-family: var(--serif); font-size: 22px; font-style: italic;
+      min-width: 180px; text-align: center;
+    }
+
+    .top-right { display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px;
+      border: 1px solid var(--rule-soft);
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--ink-soft);
+    }
+    .pill .dot { width: 6px; height: 6px; background: var(--pos); border-radius: 999px; }
+    .pill.warn .dot { background: var(--warn); }
+    .pill.neg .dot { background: var(--neg); }
+
+    /* ============ Summary band ============ */
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 0;
+      padding: 24px 0 14px;
+      border-bottom: 1px solid var(--rule-soft);
+      align-items: end;
+    }
+    .summary-left {
+      padding-right: 36px;
+      border-right: 1px solid var(--rule-soft);
+    }
+    .eyebrow {
+      font-family: var(--sans);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--ink-soft);
+      font-weight: 500;
+      margin-bottom: 10px;
+    }
+    .balance-mid {
+      font-family: var(--serif);
+      font-size: clamp(56px, 8vw, 96px);
+      line-height: 0.9;
+      letter-spacing: -0.03em;
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    .balance-mid .currency {
+      font-size: 0.42em;
+      transform: translateY(0.5em);
+      color: var(--ink-soft);
+      font-style: italic;
+    }
+    .balance-mid .decimals {
+      font-size: 0.3em;
+      transform: translateY(0.45em);
+      color: var(--ink-soft);
+    }
+    .balance-sub {
+      margin-top: 10px;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 17px;
+      color: var(--ink-soft);
+    }
+
+    .summary-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      padding-left: 36px;
+    }
+    .kpi {
+      padding-right: 18px;
+    }
+    .kpi + .kpi {
+      padding-left: 18px;
+      border-left: 1px solid var(--rule-soft);
+    }
+    .kpi-k {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--ink-soft);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .kpi-v {
+      font-family: var(--serif);
+      font-size: 38px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      margin-top: 8px;
+    }
+    .kpi-v .cur {
+      font-size: 0.5em;
+      font-style: italic;
+      color: var(--ink-soft);
+      margin-right: 2px;
+    }
+    .kpi.pos .kpi-v { color: var(--pos); }
+    .kpi-sub {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--ink-mute);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-top: 6px;
+    }
+
+    .sw {
+      width: 8px; height: 8px;
+      display: inline-block;
+      border-radius: 0;
+      flex-shrink: 0;
+    }
+    .sw.fixed { background: var(--fixed); }
+    .sw.var { background: var(--variable); }
+    .sw.save { background: transparent; border: 1px solid var(--save); }
+
+    /* ============ Composition bar ============ */
+    .compbar {
+      padding: 14px 0 20px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .compbar-track {
+      height: 10px;
+      display: flex;
+      border-radius: 0;
+      overflow: hidden;
+      border: 1px solid var(--rule);
+    }
+    .compbar-track .seg {
+      transition: width 320ms cubic-bezier(.4,.0,.2,1);
+    }
+    .compbar-track .seg + .seg { border-left: 1px solid var(--rule); }
+    .compbar-track .seg.fixed { background: var(--fixed); }
+    .compbar-track .seg.var { background: var(--variable); }
+    .compbar-track .seg.save {
+      background: repeating-linear-gradient(
+        45deg,
+        transparent 0,
+        transparent 4px,
+        var(--save) 4px,
+        var(--save) 5px
+      );
+      background-color: var(--bg-soft);
+    }
+    .compbar-legend {
+      display: flex;
+      gap: 24px;
+      margin-top: 8px;
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+    .compbar-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .compbar-legend .num {
+      color: var(--ink);
+      margin-left: 4px;
+      font-size: 11px;
+    }
+
+    /* ============ section common ============ */
+    .section-num {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-mute);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .ir-title {
+      font-family: var(--serif);
+      font-size: 32px;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    .ir-title em { font-style: italic; color: var(--accent); }
+    .ir-meta {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+    .ir-meta .num { color: var(--ink); font-size: 13px; margin-right: 4px; }
+
+    /* ============ Income row ============ */
+    .income-row {
+      padding: 24px 0 14px;
+      border-bottom: 1px solid var(--rule-soft);
+    }
+    .ir-head {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: baseline;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .ir-cells {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+    }
+    .ir-cell {
+      padding: 16px 22px 14px;
+    }
+    .ir-cell + .ir-cell { border-left: 1px solid var(--rule-soft); }
+    .ir-cell .k {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+    .ir-cell .sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink-mute);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-top: 4px;
+    }
+    .ir-cell .sub.day-sub {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ir-cell .sub.day-sub .ord { opacity: 0.7; }
+    .ir-input {
+      display: flex; align-items: baseline; gap: 4px;
+      margin-top: 6px;
+    }
+    .ir-input .cur {
+      font-family: var(--serif);
+      font-style: italic;
+      color: var(--ink-soft);
+      font-size: 18px;
+    }
+    .ir-input input {
+      font-family: var(--serif);
+      font-size: 30px;
+      letter-spacing: -0.02em;
+      border: none;
+      background: transparent;
+      width: 100%;
+      outline: none;
+      padding: 0;
+      color: var(--ink);
+      caret-color: var(--accent);
+      line-height: 1.05;
+    }
+    .ir-input input:focus { border-bottom: 1px dashed var(--accent); }
+
+    /* day picker chip */
+    .day-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink);
+      padding: 1px 7px;
+      border: 1px solid var(--rule-soft);
+      border-radius: 999px;
+      transition: all 140ms ease;
+      letter-spacing: 0.04em;
+      font-weight: 500;
+    }
+    .day-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .day-chip svg { opacity: 0.5; }
+    .day-chip:hover svg { opacity: 1; }
+    .day-input {
+      font-family: var(--mono);
+      font-size: 10px;
+      width: 42px;
+      padding: 1px 6px;
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink);
+      outline: none;
+      text-align: center;
+      -moz-appearance: textfield;
+    }
+    .day-input::-webkit-outer-spin-button,
+    .day-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    /* ============ Expenses two-column ============ */
+    .exp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      padding: 24px 0 0;
+      border-bottom: 1px solid var(--rule-soft);
+    }
+    .exp-col {
+      padding: 0 24px 24px 0;
+    }
+    .exp-col + .exp-col {
+      padding-left: 24px;
+      padding-right: 0;
+      border-left: 1px solid var(--rule-soft);
+    }
+    .exp-col-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 4px;
+    }
+    .exp-col-head .left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .exp-col-head .left .section-num { margin-bottom: 2px; }
+    .exp-col-title {
+      font-family: var(--serif);
+      font-size: 30px;
+      letter-spacing: -0.02em;
+      margin: 0;
+      line-height: 1;
+    }
+    .exp-col-title em { font-style: italic; color: var(--accent); }
+    .exp-col-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--ink-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .exp-col-total {
+      font-family: var(--serif);
+      font-size: 36px;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    .exp-col-total .cur {
+      font-size: 0.5em;
+      font-style: italic;
+      color: var(--ink-soft);
+      margin-right: 2px;
+    }
+    .exp-col-total .dec {
+      font-size: 0.45em;
+      color: var(--ink-soft);
+    }
+
+    .exp-list { display: flex; flex-direction: column; }
+
+    .exp-row {
+      display: grid;
+      grid-template-columns: 36px 1fr auto 56px;
+      align-items: center;
+      gap: 14px;
+      padding: 11px 4px;
+      border-bottom: 1px solid var(--rule-soft);
+      transition: background 140ms;
+    }
+    .exp-row:hover { background: var(--bg-soft); }
+    .exp-row .glyph {
+      width: 34px; height: 34px;
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      display: grid; place-items: center;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 17px;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .exp-row .name-cell { min-width: 0; }
+    .exp-row .name {
+      font-family: var(--serif);
+      font-size: 20px;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .exp-row .note {
+      font-family: var(--sans);
+      font-size: 11px;
+      color: var(--ink-mute);
+      margin-top: 1px;
+      display: flex;
+      gap: 6px;
+      align-items: baseline;
+    }
+    .exp-row .note .cat-tag {
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 500;
+    }
+    .exp-row .note .sep { opacity: 0.5; }
+    .exp-row .amount {
+      font-family: var(--serif);
+      font-size: 24px;
+      letter-spacing: -0.02em;
+      text-align: right;
+      line-height: 1;
+    }
+    .exp-row .amount .cur {
+      font-size: 0.55em;
+      font-style: italic;
+      color: var(--ink-soft);
+      margin-right: 2px;
+    }
+    .exp-row .actions {
+      display: flex;
+      gap: 4px;
+      justify-content: flex-end;
+      opacity: 0;
+      transition: opacity 140ms;
+    }
+    .exp-row:hover .actions { opacity: 1; }
+    .exp-row .actions button {
+      width: 24px; height: 24px;
+      border-radius: 999px;
+      display: grid; place-items: center;
+      color: var(--ink-soft);
+      transition: all 140ms;
+    }
+    .exp-row .actions button:hover { background: var(--ink); color: var(--bg); }
+
+    .exp-row.editing { background: var(--bg-soft); }
+    .exp-row .inline-input {
+      font-family: var(--serif);
+      font-size: 20px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed var(--accent);
+      outline: none;
+      padding: 0;
+      letter-spacing: -0.01em;
+    }
+    .exp-row .inline-input.name-input { width: 100%; }
+    .exp-row .inline-input.amount-input {
+      font-size: 22px;
+      text-align: right;
+      width: 100px;
+    }
+
+    .add-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink-soft);
+      transition: color 160ms;
+      font-size: 12.5px;
+      padding: 14px 4px 4px;
+      align-self: flex-start;
+    }
+    .add-btn:hover { color: var(--accent); }
+    .add-btn .plus {
+      width: 24px; height: 24px;
+      border-radius: 999px;
+      border: 1px dashed currentColor;
+      display: grid; place-items: center;
+    }
+
+    /* ============ Categories strip ============ */
+    .cats { padding: 28px 0 0; }
+    .cats-head {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: baseline;
+      gap: 18px;
+      margin-bottom: 14px;
+    }
+    .cats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+    }
+    .cat-tile {
+      padding: 16px 20px 16px;
+      border-right: 1px solid var(--rule-soft);
+      border-bottom: 1px solid var(--rule-soft);
+    }
+    .cat-tile:nth-child(4n) { border-right: none; }
+    .cat-tile .k {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--ink-soft);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cat-tile .swatch {
+      width: 8px; height: 8px;
+      border-radius: 999px;
+    }
+    .cat-tile .v {
+      font-family: var(--serif);
+      font-size: 28px;
+      letter-spacing: -0.02em;
+      margin-top: 6px;
+      line-height: 1;
+    }
+    .cat-tile .v .cur {
+      font-size: 0.5em;
+      color: var(--ink-soft);
+      font-style: italic;
+      margin-right: 2px;
+    }
+    .cat-tile .meta {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink-mute);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+    .cat-tile .minibar {
+      height: 3px;
+      background: var(--rule-soft);
+      margin-top: 10px;
+      position: relative;
+    }
+    .cat-tile .minibar .fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      transition: width 320ms cubic-bezier(.4,.0,.2,1);
+    }
+
+    /* ============ colophon ============ */
+    .colophon {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 32px 0 0;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink-mute);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+    .colophon .rule { flex: 1; height: 1px; background: var(--rule-soft); margin: 0 20px; transform: translateY(-3px); }
+
+    /* ============ Drawer ============ */
+    .drawer {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--rule);
+      transform: translateY(100%);
+      transition: transform 280ms cubic-bezier(.4,.0,.2,1);
+      z-index: 50;
+      box-shadow: 0 -20px 60px rgba(0,0,0,0.08);
+    }
+    .drawer.open { transform: translateY(0); }
+    .drawer-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px 36px 32px;
+    }
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--rule-soft);
+    }
+    .drawer-title {
+      font-family: var(--serif);
+      font-size: 32px;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .drawer-title em { font-style: italic; color: var(--accent); }
+    .drawer-close {
+      width: 34px; height: 34px;
+      border: 1px solid var(--rule-soft);
+      border-radius: 999px;
+      display: grid; place-items: center;
+      transition: all 140ms;
+    }
+    .drawer-close:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+    .drawer-form {
+      display: grid;
+      grid-template-columns: 56px 1.4fr 1.4fr 1fr 0.8fr auto;
+      gap: 0;
+      border: 1px solid var(--rule);
+    }
+    .field {
+      padding: 14px 20px;
+      border-right: 1px solid var(--rule-soft);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .field:last-of-type { border-right: none; }
+    .field .k {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--ink-soft);
+    }
+    .field input, .field select {
+      font-family: var(--serif);
+      font-size: 20px;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 0;
+      letter-spacing: -0.01em;
+      width: 100%;
+      color: var(--ink);
+    }
+    .field input:focus { border-bottom: 1px dashed var(--accent); }
+    .field select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%23000' fill='none' stroke-width='1.2'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 0 center;
+      padding-right: 18px;
+    }
+    .glyph-pick {
+      display: grid; place-items: center;
+      padding: 14px 0;
+      border-right: 1px solid var(--rule-soft);
+    }
+    .glyph-pick .g {
+      width: 40px; height: 40px;
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      display: grid; place-items: center;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 20px;
+      background: var(--bg);
+    }
+    .submit-cell { padding: 0; display: flex; align-items: stretch; }
+    .submit-btn {
+      background: var(--ink);
+      color: var(--bg);
+      padding: 0 32px;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 20px;
+      letter-spacing: -0.01em;
+      transition: background 160ms;
+    }
+    .submit-btn:hover { background: var(--accent); }
+    .submit-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+
+    .glyph-grid {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(8, 28px);
+      gap: 4px;
+      z-index: 5;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.1);
+    }
+    .glyph-grid button {
+      width: 28px; height: 28px;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 16px;
+      border-radius: 4px;
+    }
+    .glyph-grid button:hover { background: var(--bg-soft); }
+    .glyph-grid button.selected { background: var(--ink); color: var(--bg); }
+
+    /* responsive */
+    @media (max-width: 1080px) {
+      .summary { grid-template-columns: 1fr; gap: 24px; }
+      .summary-left { padding-right: 0; border-right: none; border-bottom: 1px solid var(--rule-soft); padding-bottom: 18px; }
+      .summary-kpis { padding-left: 0; }
+      .exp-grid { grid-template-columns: 1fr; }
+      .exp-col + .exp-col { padding-left: 0; border-left: none; border-top: 1px solid var(--rule-soft); padding-top: 18px; }
+      .exp-col { padding-right: 0; }
+      .ir-cells { grid-template-columns: 1fr; }
+      .ir-cell + .ir-cell { border-left: none; border-top: 1px solid var(--rule-soft); }
+      .cats-grid { grid-template-columns: 1fr 1fr; }
+      .cat-tile:nth-child(2n) { border-right: none; }
+      .cat-tile:nth-child(4n) { border-right: 1px solid var(--rule-soft); }
+      .drawer-form { grid-template-columns: 1fr 1fr; }
+      .field { border-right: none; border-bottom: 1px solid var(--rule-soft); }
+    }
+    @media (max-width: 640px) {
+      .app { padding: 16px 18px 70px; }
+      .summary-kpis { grid-template-columns: 1fr 1fr; row-gap: 16px; }
+      .kpi + .kpi { padding-left: 0; border-left: none; }
+      .kpi:nth-child(odd) { padding-right: 10px; }
+      .kpi:nth-child(even) { padding-left: 10px; border-left: 1px solid var(--rule-soft); }
+      .cats-grid { grid-template-columns: 1fr; }
+      .cat-tile:nth-child(4n) { border-right: none; }
+    }
+  </style>
+</head>
+<body data-palette="cream" data-grain="on">
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel">
+// ─── tweaks-panel ────────────────────────────────────────────────────────────
+const __TWEAKS_STYLE = `
+  .twk-panel{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:280px;
+    max-height:calc(100vh - 32px);display:flex;flex-direction:column;
+    transform:scale(var(--dc-inv-zoom,1));transform-origin:bottom right;
+    background:rgba(250,249,247,.78);color:#29261b;
+    -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+    border:.5px solid rgba(255,255,255,.6);border-radius:14px;
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 40px rgba(0,0,0,.18);
+    font:11.5px/1.4 ui-sans-serif,system-ui,-apple-system,sans-serif;overflow:hidden}
+  .twk-hd{display:flex;align-items:center;justify-content:space-between;
+    padding:10px 8px 10px 14px;cursor:move;user-select:none}
+  .twk-hd b{font-size:12px;font-weight:600;letter-spacing:.01em}
+  .twk-x{appearance:none;border:0;background:transparent;color:rgba(41,38,27,.55);
+    width:22px;height:22px;border-radius:6px;cursor:default;font-size:13px;line-height:1}
+  .twk-x:hover{background:rgba(0,0,0,.06);color:#29261b}
+  .twk-body{padding:2px 14px 14px;display:flex;flex-direction:column;gap:10px;
+    overflow-y:auto;overflow-x:hidden;min-height:0;
+    scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.15) transparent}
+  .twk-body::-webkit-scrollbar{width:8px}
+  .twk-body::-webkit-scrollbar-track{background:transparent;margin:2px}
+  .twk-body::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:4px;
+    border:2px solid transparent;background-clip:content-box}
+  .twk-body::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.25);
+    border:2px solid transparent;background-clip:content-box}
+  .twk-row{display:flex;flex-direction:column;gap:5px}
+  .twk-row-h{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+  .twk-lbl{display:flex;justify-content:space-between;align-items:baseline;
+    color:rgba(41,38,27,.72)}
+  .twk-lbl>span:first-child{font-weight:500}
+  .twk-val{color:rgba(41,38,27,.5);font-variant-numeric:tabular-nums}
+  .twk-sect{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    color:rgba(41,38,27,.45);padding:10px 0 0}
+  .twk-sect:first-child{padding-top:0}
+  .twk-field{appearance:none;box-sizing:border-box;width:100%;min-width:0;height:26px;padding:0 8px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:7px;
+    background:rgba(255,255,255,.6);color:inherit;font:inherit;outline:none}
+  .twk-field:focus{border-color:rgba(0,0,0,.25);background:rgba(255,255,255,.85)}
+  select.twk-field{padding-right:22px;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='rgba(0,0,0,.5)' d='M0 0h10L5 6z'/></svg>");
+    background-repeat:no-repeat;background-position:right 8px center}
+  .twk-slider{appearance:none;-webkit-appearance:none;width:100%;height:4px;margin:6px 0;
+    border-radius:999px;background:rgba(0,0,0,.12);outline:none}
+  .twk-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+    width:14px;height:14px;border-radius:50%;background:#fff;
+    border:.5px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:default}
+  .twk-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;
+    background:#fff;border:.5px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:default}
+  .twk-seg{position:relative;display:flex;padding:2px;border-radius:8px;
+    background:rgba(0,0,0,.06);user-select:none}
+  .twk-seg-thumb{position:absolute;top:2px;bottom:2px;border-radius:6px;
+    background:rgba(255,255,255,.9);box-shadow:0 1px 2px rgba(0,0,0,.12);
+    transition:left .15s cubic-bezier(.3,.7,.4,1),width .15s}
+  .twk-seg.dragging .twk-seg-thumb{transition:none}
+  .twk-seg button{appearance:none;position:relative;z-index:1;flex:1;border:0;
+    background:transparent;color:inherit;font:inherit;font-weight:500;min-height:22px;
+    border-radius:6px;cursor:default;padding:4px 6px;line-height:1.2;overflow-wrap:anywhere}
+  .twk-toggle{position:relative;width:32px;height:18px;border:0;border-radius:999px;
+    background:rgba(0,0,0,.15);transition:background .15s;cursor:default;padding:0}
+  .twk-toggle[data-on="1"]{background:#34c759}
+  .twk-toggle i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+  .twk-toggle[data-on="1"] i{transform:translateX(14px)}
+  .twk-swatch{appearance:none;-webkit-appearance:none;width:56px;height:22px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:6px;padding:0;cursor:default;
+    background:transparent;flex-shrink:0}
+  .twk-swatch::-webkit-color-swatch-wrapper{padding:0}
+  .twk-swatch::-webkit-color-swatch{border:0;border-radius:5.5px}
+  .twk-swatch::-moz-color-swatch{border:0;border-radius:5.5px}
+  .twk-chips{display:flex;gap:6px}
+  .twk-chip{position:relative;appearance:none;flex:1;min-width:0;height:46px;
+    padding:0;border:0;border-radius:6px;overflow:hidden;cursor:default;
+    box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.06);
+    transition:transform .12s cubic-bezier(.3,.7,.4,1),box-shadow .12s}
+  .twk-chip:hover{transform:translateY(-1px);
+    box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.12)}
+  .twk-chip[data-on="1"]{box-shadow:0 0 0 1.5px rgba(0,0,0,.85),0 2px 6px rgba(0,0,0,.15)}
+  .twk-chip>span{position:absolute;top:0;bottom:0;right:0;width:34%;
+    display:flex;flex-direction:column;box-shadow:-1px 0 0 rgba(0,0,0,.1)}
+  .twk-chip>span>i{flex:1;box-shadow:0 -1px 0 rgba(0,0,0,.1)}
+  .twk-chip>span>i:first-child{box-shadow:none}
+  .twk-chip svg{position:absolute;top:6px;left:6px;width:13px;height:13px;
+    filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+`;
+
+function useTweaks(defaults) {
+  const [values, setValues] = React.useState(defaults);
+  const setTweak = React.useCallback((keyOrEdits, val) => {
+    const edits = typeof keyOrEdits === 'object' && keyOrEdits !== null
+      ? keyOrEdits : { [keyOrEdits]: val };
+    setValues((prev) => ({ ...prev, ...edits }));
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits }, '*');
+    window.dispatchEvent(new CustomEvent('tweakchange', { detail: edits }));
+  }, []);
+  return [values, setTweak];
+}
+
+function TweaksPanel({ title = 'Tweaks', noDeckControls = false, children }) {
+  const [open, setOpen] = React.useState(false);
+  const dragRef = React.useRef(null);
+  const offsetRef = React.useRef({ x: 16, y: 16 });
+  const PAD = 16;
+
+  const clampToViewport = React.useCallback(() => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const maxRight = Math.max(PAD, window.innerWidth - w - PAD);
+    const maxBottom = Math.max(PAD, window.innerHeight - h - PAD);
+    offsetRef.current = {
+      x: Math.min(maxRight, Math.max(PAD, offsetRef.current.x)),
+      y: Math.min(maxBottom, Math.max(PAD, offsetRef.current.y)),
+    };
+    panel.style.right = offsetRef.current.x + 'px';
+    panel.style.bottom = offsetRef.current.y + 'px';
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) return;
+    clampToViewport();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', clampToViewport);
+      return () => window.removeEventListener('resize', clampToViewport);
+    }
+    const ro = new ResizeObserver(clampToViewport);
+    ro.observe(document.documentElement);
+    return () => ro.disconnect();
+  }, [open, clampToViewport]);
+
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      const t = e?.data?.type;
+      if (t === '__activate_edit_mode') setOpen(true);
+      else if (t === '__deactivate_edit_mode') setOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const dismiss = () => {
+    setOpen(false);
+    window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*');
+  };
+
+  const onDragStart = (e) => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const r = panel.getBoundingClientRect();
+    const sx = e.clientX, sy = e.clientY;
+    const startRight = window.innerWidth - r.right;
+    const startBottom = window.innerHeight - r.bottom;
+    const move = (ev) => {
+      offsetRef.current = {
+        x: startRight - (ev.clientX - sx),
+        y: startBottom - (ev.clientY - sy),
+      };
+      clampToViewport();
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+
+  if (!open) return null;
+  return (
+    <>
+      <style>{__TWEAKS_STYLE}</style>
+      <div ref={dragRef} className="twk-panel" data-noncommentable=""
+           style={{ right: offsetRef.current.x, bottom: offsetRef.current.y }}>
+        <div className="twk-hd" onMouseDown={onDragStart}>
+          <b>{title}</b>
+          <button className="twk-x" aria-label="Fechar tweaks"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={dismiss}>✕</button>
+        </div>
+        <div className="twk-body">{children}</div>
+      </div>
+    </>
+  );
+}
+
+function TweakSection({ label, children }) {
+  return (
+    <>
+      <div className="twk-sect">{label}</div>
+      {children}
+    </>
+  );
+}
+
+function TweakRow({ label, value, children, inline = false }) {
+  return (
+    <div className={inline ? 'twk-row twk-row-h' : 'twk-row'}>
+      <div className="twk-lbl">
+        <span>{label}</span>
+        {value != null && <span className="twk-val">{value}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function TweakToggle({ label, value, onChange }) {
+  return (
+    <div className="twk-row twk-row-h">
+      <div className="twk-lbl"><span>{label}</span></div>
+      <button type="button" className="twk-toggle" data-on={value ? '1' : '0'}
+              role="switch" aria-checked={!!value}
+              onClick={() => onChange(!value)}><i /></button>
+    </div>
+  );
+}
+
+function TweakRadio({ label, value, options, onChange }) {
+  const trackRef = React.useRef(null);
+  const [dragging, setDragging] = React.useState(false);
+  const valueRef = React.useRef(value);
+  valueRef.current = value;
+
+  const labelLen = (o) => String(typeof o === 'object' ? o.label : o).length;
+  const maxLen = options.reduce((m, o) => Math.max(m, labelLen(o)), 0);
+  const fitsAsSegments = maxLen <= ({ 2: 16, 3: 10 }[options.length] ?? 0);
+
+  if (!fitsAsSegments) {
+    return (
+      <TweakRow label={label}>
+        <select className="twk-field" value={value} onChange={(e) => {
+          const m = options.find((o) => String(typeof o === 'object' ? o.value : o) === e.target.value);
+          onChange(m === undefined ? e.target.value : typeof m === 'object' ? m.value : m);
+        }}>
+          {options.map((o) => {
+            const v = typeof o === 'object' ? o.value : o;
+            const l = typeof o === 'object' ? o.label : o;
+            return <option key={v} value={v}>{l}</option>;
+          })}
+        </select>
+      </TweakRow>
+    );
+  }
+
+  const opts = options.map((o) => (typeof o === 'object' ? o : { value: o, label: o }));
+  const idx = Math.max(0, opts.findIndex((o) => o.value === value));
+  const n = opts.length;
+
+  const segAt = (clientX) => {
+    const r = trackRef.current.getBoundingClientRect();
+    const inner = r.width - 4;
+    const i = Math.floor(((clientX - r.left - 2) / inner) * n);
+    return opts[Math.max(0, Math.min(n - 1, i))].value;
+  };
+
+  const onPointerDown = (e) => {
+    setDragging(true);
+    const v0 = segAt(e.clientX);
+    if (v0 !== valueRef.current) onChange(v0);
+    const move = (ev) => {
+      if (!trackRef.current) return;
+      const v = segAt(ev.clientX);
+      if (v !== valueRef.current) onChange(v);
+    };
+    const up = () => {
+      setDragging(false);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  return (
+    <TweakRow label={label}>
+      <div ref={trackRef} role="radiogroup" onPointerDown={onPointerDown}
+           className={dragging ? 'twk-seg dragging' : 'twk-seg'}>
+        <div className="twk-seg-thumb"
+             style={{ left: `calc(2px + ${idx} * (100% - 4px) / ${n})`,
+                      width: `calc((100% - 4px) / ${n})` }} />
+        {opts.map((o) => (
+          <button key={o.value} type="button" role="radio" aria-checked={o.value === value}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </TweakRow>
+  );
+}
+
+function __twkIsLight(hex) {
+  const h = String(hex).replace('#', '');
+  const x = h.length === 3 ? h.replace(/./g, (c) => c + c) : h.padEnd(6, '0');
+  const n = parseInt(x.slice(0, 6), 16);
+  if (Number.isNaN(n)) return true;
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return r * 299 + g * 587 + b * 114 > 148000;
+}
+
+const __TwkCheck = ({ light }) => (
+  <svg viewBox="0 0 14 14" aria-hidden="true">
+    <path d="M3 7.2 5.8 10 11 4.2" fill="none" strokeWidth="2.2"
+          strokeLinecap="round" strokeLinejoin="round"
+          stroke={light ? 'rgba(0,0,0,.78)' : '#fff'} />
+  </svg>
+);
+
+function TweakColor({ label, value, options, onChange }) {
+  if (!options || !options.length) {
+    return (
+      <div className="twk-row twk-row-h">
+        <div className="twk-lbl"><span>{label}</span></div>
+        <input type="color" className="twk-swatch" value={value}
+               onChange={(e) => onChange(e.target.value)} />
+      </div>
+    );
+  }
+  const key = (o) => String(JSON.stringify(o)).toLowerCase();
+  const cur = key(value);
+  return (
+    <TweakRow label={label}>
+      <div className="twk-chips" role="radiogroup">
+        {options.map((o, i) => {
+          const colors = Array.isArray(o) ? o : [o];
+          const [hero, ...rest] = colors;
+          const sup = rest.slice(0, 4);
+          const on = key(o) === cur;
+          return (
+            <button key={i} type="button" className="twk-chip" role="radio"
+                    aria-checked={on} data-on={on ? '1' : '0'}
+                    aria-label={colors.join(', ')} title={colors.join(' · ')}
+                    style={{ background: hero }}
+                    onClick={() => onChange(o)}>
+              {sup.length > 0 && (
+                <span>
+                  {sup.map((c, j) => <i key={j} style={{ background: c }} />)}
+                </span>
+              )}
+              {on && <__TwkCheck light={__twkIsLight(hero)} />}
+            </button>
+          );
+        })}
+      </div>
+    </TweakRow>
+  );
+}
+
+// ─── app ─────────────────────────────────────────────────────────────────────
+const { useState, useEffect, useMemo, useRef } = React;
+
+const MONTHS_PT = [
+  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+];
+
+const GLYPHS = [
+  "C", "H", "L", "A", "T", "E", "S", "I",
+  "P", "R", "M", "N", "G", "F", "V", "B",
+  "♪", "✦", "✕", "◇", "○", "△", "□", "❋"
+];
+
+const CATEGORIES = {
+  habitacao:   { label: "Habitação",   color: "#3F5A48" },
+  transporte:  { label: "Transporte",  color: "#69426B" },
+  alimentacao: { label: "Alimentação", color: "#54622D" },
+  saude:       { label: "Saúde",       color: "#2E6B6B" },
+  lazer:       { label: "Lazer",       color: "#9E7B2E" },
+  utilidades:  { label: "Utilidades",  color: "#6E6356" },
+  educacao:    { label: "Educação",    color: "#7A3340" },
+  outros:      { label: "Outros",      color: "#4A4137" }
+};
+
+const seedFixed = [
+  { id: "f1", name: "Renda da casa",       note: "Lisboa, T2",        category: "habitacao",  glyph: "H", amount: 850 },
+  { id: "f2", name: "Prestação do carro",  note: "Leasing — 32/60",   category: "transporte", glyph: "C", amount: 285 },
+  { id: "f3", name: "Eletricidade & Gás",  note: "EDP comercial",     category: "utilidades", glyph: "E", amount: 78  },
+  { id: "f4", name: "Internet & Telemóvel",note: "MEO fibra 500",     category: "utilidades", glyph: "I", amount: 42  },
+  { id: "f5", name: "Seguro automóvel",    note: "Liberty — anual",   category: "transporte", glyph: "S", amount: 38  },
+  { id: "f6", name: "Ginásio",             note: "Holmes Place",      category: "lazer",      glyph: "G", amount: 49  }
+];
+
+const seedVariable = [
+  { id: "v1", name: "Supermercado",       note: "Continente, Pingo Doce",    category: "alimentacao", glyph: "A", amount: 312 },
+  { id: "v2", name: "Restaurantes",       note: "Jantares, almoços fora",    category: "alimentacao", glyph: "R", amount: 184 },
+  { id: "v3", name: "Combustível",        note: "Galp — 2 abastecimentos",   category: "transporte",  glyph: "T", amount: 95  },
+  { id: "v4", name: "Farmácia",           note: "Receita médica",            category: "saude",       glyph: "F", amount: 27  },
+  { id: "v5", name: "Concertos & Cinema", note: "NOS Alive — 1 bilhete",     category: "lazer",       glyph: "L", amount: 89  }
+];
+
+function fmtNum(n) {
+  const v = Math.round((n || 0) * 100) / 100;
+  return v.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtBig(n) {
+  return Math.round(n || 0).toLocaleString("pt-PT");
+}
+function isLight(hex) {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.substring(0, 2), 16);
+  const g = parseInt(h.substring(2, 4), 16);
+  const b = parseInt(h.substring(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 160;
+}
+function ordinalLabelPt(d) {
+  if (d <= 5)  return "INÍCIO DO MÊS";
+  if (d <= 10) return "1ª SEMANA";
+  if (d <= 15) return "MEIO DO MÊS";
+  if (d <= 20) return "3ª SEMANA";
+  if (d <= 25) return "FIM DO MÊS";
+  return "ÚLTIMOS DIAS";
+}
+function clampDay(d) {
+  const n = Math.round(+d || 1);
+  return Math.max(1, Math.min(31, n));
+}
+
+function DayPicker({ value, onChange }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(String(value));
+  const inputRef = useRef(null);
+  useEffect(() => { setDraft(String(value)); }, [value]);
+  useEffect(() => { if (editing && inputRef.current) inputRef.current.select(); }, [editing]);
+
+  function commit() {
+    const v = clampDay(draft);
+    onChange(v);
+    setDraft(String(v));
+    setEditing(false);
+  }
+
+  if (editing) {
+    return (
+      <input
+        ref={inputRef}
+        className="day-input"
+        type="number"
+        min="1"
+        max="31"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commit();
+          if (e.key === "Escape") { setDraft(String(value)); setEditing(false); }
+          if (e.key === "ArrowUp") { e.preventDefault(); onChange(clampDay(value + 1)); }
+          if (e.key === "ArrowDown") { e.preventDefault(); onChange(clampDay(value - 1)); }
+        }}
+      />
+    );
+  }
+  return (
+    <button className="day-chip" onClick={() => setEditing(true)} title="Alterar dia">
+      {value}
+      <svg width="9" height="9" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <path d="M11 2.5l2.5 2.5L6 12.5H3.5V10L11 2.5z" />
+      </svg>
+    </button>
+  );
+}
+
+const Icon = {
+  Edit: (props) => (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" {...props}>
+      <path d="M11 2.5l2.5 2.5L6 12.5H3.5V10L11 2.5z" />
+    </svg>
+  ),
+  X: (props) => (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" {...props}>
+      <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" strokeLinecap="round" />
+    </svg>
+  ),
+  ArrowL: (props) => (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" {...props}>
+      <path d="M10 3l-5 5 5 5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+  ArrowR: (props) => (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" {...props}>
+      <path d="M6 3l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+  Plus: (props) => (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" {...props}>
+      <path d="M8 3v10M3 8h10" strokeLinecap="round" />
+    </svg>
+  ),
+  Check: (props) => (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" {...props}>
+      <path d="M3 8.5l3 3 7-7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+};
+
+function Kpi({ k, v, sub, swatch, tone }) {
+  return (
+    <div className={`kpi ${tone || ""}`}>
+      <div className="kpi-k">
+        {swatch && <i className={`sw ${swatch}`} />}
+        {k}
+      </div>
+      <div className="kpi-v"><span className="cur">€</span>{fmtBig(v)}</div>
+      <div className="kpi-sub">{sub}</div>
+    </div>
+  );
+}
+
+function ExpenseRow({ row, idx, kind, editing, onEdit, onCancel, onSave, onRemove }) {
+  const [name, setName] = useState(row.name);
+  const [amount, setAmount] = useState(row.amount);
+  useEffect(() => { setName(row.name); setAmount(row.amount); }, [row.id, editing]);
+
+  const cat = CATEGORIES[row.category] || CATEGORIES.outros;
+
+  if (editing) {
+    return (
+      <div className="exp-row editing">
+        <div className="glyph" style={{ borderColor: cat.color, color: cat.color }}>{row.glyph}</div>
+        <input
+          className="inline-input name-input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoFocus
+          onKeyDown={(e) => {
+            if (e.key === "Enter") onSave({ name, amount: +amount || 0 });
+            if (e.key === "Escape") onCancel();
+          }}
+        />
+        <input
+          type="number"
+          className="inline-input amount-input"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") onSave({ name, amount: +amount || 0 });
+            if (e.key === "Escape") onCancel();
+          }}
+        />
+        <div className="actions" style={{ opacity: 1 }}>
+          <button onClick={() => onSave({ name, amount: +amount || 0 })} title="Guardar"><Icon.Check /></button>
+          <button onClick={onCancel} title="Cancelar"><Icon.X /></button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="exp-row" onDoubleClick={onEdit}>
+      <div className="glyph" style={{ borderColor: cat.color, color: cat.color }}>{row.glyph}</div>
+      <div className="name-cell">
+        <div className="name">{row.name}</div>
+        <div className="note">
+          <span className="cat-tag" style={{ color: cat.color }}>{cat.label}</span>
+          {row.note && <span className="sep">·</span>}
+          {row.note && <span>{row.note}</span>}
+        </div>
+      </div>
+      <div className="amount"><span className="cur">€</span>{fmtNum(row.amount)}</div>
+      <div className="actions">
+        <button onClick={onEdit} title="Editar"><Icon.Edit /></button>
+        <button onClick={onRemove} title="Eliminar"><Icon.X /></button>
+      </div>
+    </div>
+  );
+}
+
+function ExpenseColumn({ num, title, subtitle, total, rows, kind, editingId, setEditingId, onUpdate, onRemove, onAdd, accentSwatch }) {
+  return (
+    <section className="exp-col">
+      <header className="exp-col-head">
+        <div className="left">
+          <span className="section-num">§ {num}</span>
+          <h2 className="exp-col-title">{title}</h2>
+          <span className="exp-col-sub"><i className={`sw ${accentSwatch}`} /> {subtitle.toUpperCase()} · {rows.length}</span>
+        </div>
+        <div className="right">
+          <div className="exp-col-total">
+            <span className="cur">€</span>{fmtBig(total)}<span className="dec">,{String(Math.round(total * 100) % 100).padStart(2, "0")}</span>
+          </div>
+        </div>
+      </header>
+
+      <div className="exp-list">
+        {rows.map((row, i) => (
+          <ExpenseRow
+            key={row.id}
+            row={row}
+            idx={i}
+            kind={kind}
+            editing={editingId === row.id}
+            onEdit={() => setEditingId(row.id)}
+            onCancel={() => setEditingId(null)}
+            onSave={(patch) => { onUpdate(kind, row.id, patch); setEditingId(null); }}
+            onRemove={() => onRemove(kind, row.id)}
+          />
+        ))}
+        <button className="add-btn" onClick={onAdd}>
+          <span className="plus"><Icon.Plus /></span>
+          <span>Adicionar despesa {kind === "fixed" ? "fixa" : "variável"}</span>
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function AddDrawer({ open, kind, onClose, onAdd }) {
+  const [name, setName] = useState("");
+  const [note, setNote] = useState("");
+  const [amount, setAmount] = useState("");
+  const [category, setCategory] = useState("outros");
+  const [glyph, setGlyph] = useState("N");
+  const [glyphOpen, setGlyphOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) { setName(""); setNote(""); setAmount(""); setCategory("outros"); setGlyph("N"); setGlyphOpen(false); }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e) { if (e.key === "Escape") onClose(); }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  const canSubmit = name.trim() && +amount > 0;
+
+  function submit() {
+    if (!canSubmit) return;
+    const g = glyph === "N" && name.trim() ? name.trim()[0].toUpperCase() : glyph;
+    onAdd({ name: name.trim(), note: note.trim(), amount: +amount, category, glyph: g });
+  }
+
+  return (
+    <div className={`drawer ${open ? "open" : ""}`}>
+      <div className="drawer-inner">
+        <div className="drawer-head">
+          <h3 className="drawer-title">Adicionar despesa <em>{kind === "fixed" ? "fixa" : "variável"}</em></h3>
+          <button className="drawer-close" onClick={onClose} aria-label="Fechar"><Icon.X /></button>
+        </div>
+        <div className="drawer-form">
+          <div className="glyph-pick" style={{ position: "relative" }}>
+            <button className="g" onClick={() => setGlyphOpen(!glyphOpen)} title="Escolher símbolo">{glyph}</button>
+            {glyphOpen && (
+              <div className="glyph-grid">
+                {GLYPHS.map(g => (
+                  <button key={g} className={g === glyph ? "selected" : ""} onClick={() => { setGlyph(g); setGlyphOpen(false); }}>{g}</button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="field">
+            <div className="k">Descrição</div>
+            <input autoFocus placeholder="Renda, supermercado…" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
+          </div>
+          <div className="field">
+            <div className="k">Nota</div>
+            <input placeholder="Detalhe opcional" value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} />
+          </div>
+          <div className="field">
+            <div className="k">Categoria</div>
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <div className="k">Valor · €</div>
+            <input type="number" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submit(); }} step="5" />
+          </div>
+          <div className="submit-cell">
+            <button className="submit-btn" onClick={submit} disabled={!canSubmit}>Lançar →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const tweaksInit = window.__TWEAK_DEFAULTS__ || {};
+  const [t, setTweak] = useTweaks(tweaksInit);
+
+  const [monthIdx, setMonthIdx] = useState(4);
+  const year = 2026;
+
+  const [salary, setSalary] = useState(2450);
+  const [salaryDay, setSalaryDay] = useState(25);
+  const [extra, setExtra] = useState(180);
+  const [savingsGoal, setSavingsGoal] = useState(300);
+
+  const [fixed, setFixed] = useState(seedFixed);
+  const [variable, setVariable] = useState(seedVariable);
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerKind, setDrawerKind] = useState("variable");
+  const [editingId, setEditingId] = useState(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const id = setTimeout(() => setReady(true), 30);
+    return () => clearTimeout(id);
+  }, []);
+
+  useEffect(() => {
+    document.body.dataset.palette = t.palette || "cream";
+    document.body.dataset.grain = (t.showGrain ?? true) ? "on" : "off";
+    if (t.accent && t.accent.startsWith && t.accent.startsWith("#")) {
+      document.body.style.setProperty("--accent", t.accent);
+      document.body.style.setProperty("--accent-ink", isLight(t.accent) ? "#1F1B16" : "#FFFCF6");
+    }
+  }, [t.palette, t.accent, t.showGrain]);
+
+  const income = +salary + +extra;
+  const totalFixed = fixed.reduce((s, e) => s + (+e.amount || 0), 0);
+  const totalVar = variable.reduce((s, e) => s + (+e.amount || 0), 0);
+  const totalSpent = totalFixed + totalVar;
+  const balance = income - totalSpent;
+  const savings = Math.max(0, balance);
+  const pct = (n) => (income > 0 ? Math.max(0, Math.min(100, (n / income) * 100)) : 0);
+
+  function addExpense(kind, payload) {
+    const id = `${kind === "fixed" ? "f" : "v"}${Date.now()}`;
+    const row = { id, glyph: payload.glyph || "N", ...payload };
+    if (kind === "fixed") setFixed([...fixed, row]);
+    else setVariable([...variable, row]);
+  }
+  function removeExpense(kind, id) {
+    if (kind === "fixed") setFixed(fixed.filter(r => r.id !== id));
+    else setVariable(variable.filter(r => r.id !== id));
+  }
+  function updateExpense(kind, id, patch) {
+    const arr = kind === "fixed" ? fixed : variable;
+    const set = kind === "fixed" ? setFixed : setVariable;
+    set(arr.map(r => (r.id === id ? { ...r, ...patch } : r)));
+  }
+
+  const catTotals = useMemo(() => {
+    const out = {};
+    [...fixed, ...variable].forEach(r => {
+      out[r.category] = (out[r.category] || 0) + (+r.amount || 0);
+    });
+    return Object.entries(out)
+      .map(([k, v]) => ({ k, v, label: CATEGORIES[k]?.label || k, color: CATEGORIES[k]?.color }))
+      .sort((a, b) => b.v - a.v);
+  }, [fixed, variable]);
+
+  const monthLabel = `${MONTHS_PT[monthIdx]} ${year}`;
+  const prevMonth = () => setMonthIdx((monthIdx + 11) % 12);
+  const nextMonth = () => setMonthIdx((monthIdx + 1) % 12);
+
+  const ratio = income ? totalSpent / income : 0;
+  let statusClass = "pill", statusLabel = "Sob controlo";
+  if (ratio > 1) { statusClass = "pill neg"; statusLabel = "Em défice"; }
+  else if (ratio > 0.85) { statusClass = "pill warn"; statusLabel = "Atenção"; }
+
+  return (
+    <div className={`app app-shell ${ready ? "ready" : ""}`}>
+      {/* TOP BAR */}
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-mark" />
+          <div>
+            <div className="brand-name">Folha do mês</div>
+            <div className="brand-tag">Cad. nº 04 · {String(monthIdx + 1).padStart(2, "0")}/{year}</div>
+          </div>
+        </div>
+
+        <div className="month-switch">
+          <button onClick={prevMonth} aria-label="Mês anterior"><Icon.ArrowL /></button>
+          <div className="label">{monthLabel}</div>
+          <button onClick={nextMonth} aria-label="Próximo mês"><Icon.ArrowR /></button>
+        </div>
+
+        <div className="top-right">
+          <div className={statusClass}>
+            <span className="dot" />
+            <span>{statusLabel}</span>
+          </div>
+        </div>
+      </header>
+
+      {/* SUMMARY */}
+      <section className="summary">
+        <div className="summary-left">
+          <div className="eyebrow">Saldo previsto · {monthLabel.toLowerCase()}</div>
+          <div className="balance-mid" style={{ color: balance < 0 ? "var(--neg)" : "var(--ink)" }}>
+            <span className="currency">€</span>
+            <span className="num">{fmtBig(Math.abs(balance))}</span>
+            <span className="decimals num">,{String(Math.round(Math.abs(balance) * 100) % 100).padStart(2, "0")}</span>
+          </div>
+          <div className="balance-sub">
+            {balance >= 0
+              ? <>Sobra-te <span className="num">{((balance / (income || 1)) * 100).toFixed(1)}%</span> do que entra</>
+              : <>Estás em défice de <span className="num">€{fmtBig(Math.abs(balance))}</span></>}
+          </div>
+        </div>
+
+        <div className="summary-kpis">
+          <Kpi k="Entradas" v={income} sub="SALÁRIO + EXTRAS" />
+          <Kpi k="Fixos" v={totalFixed} sub={`${fixed.length} CONTAS`} swatch="fixed" />
+          <Kpi k="Variáveis" v={totalVar} sub={`${variable.length} LANÇAMENTOS`} swatch="var" />
+          <Kpi k="Sobra" v={savings} sub={savings >= savingsGoal ? "META ATINGIDA ✓" : `META €${fmtBig(savingsGoal)}`} swatch="save" tone={savings >= savingsGoal ? "pos" : ""} />
+        </div>
+      </section>
+
+      {/* COMPOSITION BAR */}
+      <div className="compbar">
+        <div className="compbar-track">
+          <div className="seg fixed" style={{ width: `${pct(totalFixed)}%` }} title={`Fixos · €${fmtNum(totalFixed)}`} />
+          <div className="seg var" style={{ width: `${pct(totalVar)}%` }} title={`Variáveis · €${fmtNum(totalVar)}`} />
+          <div className="seg save" style={{ width: `${pct(savings)}%` }} title={`Sobra · €${fmtNum(savings)}`} />
+        </div>
+        <div className="compbar-legend">
+          <span><i className="sw fixed" /> Fixos <span className="num">{pct(totalFixed).toFixed(0)}%</span></span>
+          <span><i className="sw var" /> Variáveis <span className="num">{pct(totalVar).toFixed(0)}%</span></span>
+          <span><i className="sw save" /> Sobra <span className="num">{pct(savings).toFixed(0)}%</span></span>
+        </div>
+      </div>
+
+      {/* INCOME */}
+      <section className="income-row">
+        <div className="ir-head">
+          <span className="section-num">§ 01</span>
+          <span className="ir-title">O que <em>entra</em></span>
+          <span className="ir-meta"><span className="num">€{fmtBig(income)}</span> total</span>
+        </div>
+        <div className="ir-cells">
+          <div className="ir-cell">
+            <div className="k">Salário líquido</div>
+            <div className="ir-input">
+              <span className="cur">€</span>
+              <input type="number" value={salary} onChange={(e) => setSalary(+e.target.value || 0)} step="50" />
+            </div>
+            <div className="sub day-sub">
+              <span>DIA</span>
+              <DayPicker value={salaryDay} onChange={setSalaryDay} />
+              <span className="ord">· {ordinalLabelPt(salaryDay)}</span>
+            </div>
+          </div>
+          <div className="ir-cell">
+            <div className="k">Extras / Freelance</div>
+            <div className="ir-input">
+              <span className="cur">€</span>
+              <input type="number" value={extra} onChange={(e) => setExtra(+e.target.value || 0)} step="10" />
+            </div>
+            <div className="sub">PROJETOS, REEMBOLSOS</div>
+          </div>
+          <div className="ir-cell">
+            <div className="k">Meta de poupança</div>
+            <div className="ir-input">
+              <span className="cur">€</span>
+              <input type="number" value={savingsGoal} onChange={(e) => setSavingsGoal(+e.target.value || 0)} step="50" />
+            </div>
+            <div className="sub">{savings >= savingsGoal ? "ATINGIDA ✓" : `FALTAM €${fmtBig(Math.max(0, savingsGoal - savings))}`}</div>
+          </div>
+        </div>
+      </section>
+
+      {/* EXPENSES */}
+      <section className="exp-grid">
+        <ExpenseColumn
+          num="02"
+          title={<>Despesas <em>fixas</em></>}
+          subtitle="Todos os meses"
+          total={totalFixed}
+          rows={fixed}
+          kind="fixed"
+          editingId={editingId}
+          setEditingId={setEditingId}
+          onUpdate={updateExpense}
+          onRemove={removeExpense}
+          onAdd={() => { setDrawerKind("fixed"); setDrawerOpen(true); }}
+          accentSwatch="fixed"
+        />
+        <ExpenseColumn
+          num="03"
+          title={<>Despesas <em>variáveis</em></>}
+          subtitle="Lançamentos do mês"
+          total={totalVar}
+          rows={variable}
+          kind="variable"
+          editingId={editingId}
+          setEditingId={setEditingId}
+          onUpdate={updateExpense}
+          onRemove={removeExpense}
+          onAdd={() => { setDrawerKind("variable"); setDrawerOpen(true); }}
+          accentSwatch="var"
+        />
+      </section>
+
+      {/* CATEGORIES */}
+      <section className="cats">
+        <div className="cats-head">
+          <span className="section-num">§ 04</span>
+          <span className="ir-title">Por <em>categoria</em></span>
+          <span className="ir-meta">FIXOS + VARIÁVEIS</span>
+        </div>
+        <div className="cats-grid">
+          {catTotals.map(c => (
+            <div className="cat-tile" key={c.k}>
+              <div className="k"><span className="swatch" style={{ background: c.color }} />{c.label}</div>
+              <div className="v"><span className="cur">€</span>{fmtBig(c.v)}</div>
+              <div className="meta">{((c.v / (totalSpent || 1)) * 100).toFixed(0)}% DO TOTAL</div>
+              <div className="minibar">
+                <div className="fill" style={{ width: `${(c.v / (catTotals[0]?.v || 1)) * 100}%`, background: c.color }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <footer className="colophon">
+        <span>Folha do mês · 2026</span>
+        <span className="rule" />
+        <span>Editado por ti</span>
+      </footer>
+
+      <AddDrawer
+        open={drawerOpen}
+        kind={drawerKind}
+        onClose={() => setDrawerOpen(false)}
+        onAdd={(payload) => { addExpense(drawerKind, payload); setDrawerOpen(false); }}
+      />
+
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Aparência">
+          <TweakRadio
+            label="Paleta"
+            value={t.palette}
+            onChange={(v) => setTweak("palette", v)}
+            options={[
+              { value: "cream", label: "Creme" },
+              { value: "paper", label: "Papel" },
+              { value: "sage", label: "Sálvia" },
+              { value: "ink", label: "Tinta" }
+            ]}
+          />
+          <TweakColor
+            label="Acento"
+            value={t.accent}
+            onChange={(v) => setTweak("accent", v)}
+            options={["#7A3340", "#3F5A48", "#9E7B2E", "#69426B", "#1F1B16"]}
+          />
+          <TweakToggle
+            label="Textura granulada"
+            value={t.showGrain}
+            onChange={(v) => setTweak("showGrain", v)}
+          />
+        </TweakSection>
+      </TweaksPanel>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
